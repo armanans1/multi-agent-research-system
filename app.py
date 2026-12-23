@@ -22,9 +22,6 @@ import time
 import traceback
 import streamlit as st
 
-# --- Backend import (unchanged) --------------------------------------------
-from pipeline import run_research_pipeline
-
 # Optional: only used to *check* (not print) whether keys are configured.
 try:
     from dotenv import load_dotenv
@@ -240,13 +237,13 @@ def split_feedback_sections(feedback_text: str) -> dict:
     headings = {
         "strengths": r"(strengths?|pros|what.?s good)",
         "improve": r"(areas? to improve|weaknesses?|cons|what could be better)",
-        "verdict": r"(final verdict|conclusion|overall|summary)",
+        "verdict": r"(one.line verdict|final verdict|verdict|conclusion|overall|summary)",
     }
     sections = {}
     text = feedback_text or ""
 
     pattern = re.compile(
-        r"(?im)^\s*#{0,3}\s*(" + "|".join(headings.values()) + r")\s*[:\-]?\s*$"
+        r"(?im)^\s*#{0,3}\s*\**\s*(" + "|".join(headings.values()) + r")\s*\**\s*[:\-]?\s*\**\s*$"
     )
     matches = list(pattern.finditer(text))
 
@@ -392,6 +389,8 @@ if start:
                 st.write(label)
 
             try:
+                from pipeline import run_research_pipeline
+
                 result = run_research_pipeline(topic.strip())
                 st.session_state.result = result
                 st.session_state.last_topic = topic.strip()
@@ -425,7 +424,8 @@ if st.session_state.result:
     # --- Tab 1: Report ---
     with tab1:
         if report_text:
-            st.markdown(f'<div class="report-box">{report_text}</div>', unsafe_allow_html=True)
+            with st.container(border=True):
+                st.markdown(report_text)
         else:
             st.info("No report was generated.")
 
@@ -451,28 +451,27 @@ if st.session_state.result:
         sections = split_feedback_sections(feedback_text)
 
         if "full" in sections:
-            st.markdown(f'<div class="card">{sections["full"]}</div>', unsafe_allow_html=True)
+            with st.container(border=True):
+                st.markdown(sections["full"])
         else:
             if "intro" in sections:
-                st.markdown(f'<div class="card">{sections["intro"]}</div>', unsafe_allow_html=True)
+                with st.container(border=True):
+                    st.markdown(sections["intro"])
 
             col1, col2 = st.columns(2)
             with col1:
                 st.markdown("**✅ Strengths**")
-                st.markdown(
-                    f'<div class="card">{sections.get("strengths", "Not specified.")}</div>',
-                    unsafe_allow_html=True,
-                )
+                with st.container(border=True):
+                    st.markdown(sections.get("strengths", "Not specified."))
             with col2:
                 st.markdown("**🛠️ Areas to Improve**")
-                st.markdown(
-                    f'<div class="card">{sections.get("improve", "Not specified.")}</div>',
-                    unsafe_allow_html=True,
-                )
+                with st.container(border=True):
+                    st.markdown(sections.get("improve", "Not specified."))
 
             if "verdict" in sections:
                 st.markdown("**🏁 Final Verdict**")
-                st.markdown(f'<div class="card">{sections["verdict"]}</div>', unsafe_allow_html=True)
+                with st.container(border=True):
+                    st.markdown(sections["verdict"])
 
         with st.expander("View raw critic feedback"):
             st.text(feedback_text)
